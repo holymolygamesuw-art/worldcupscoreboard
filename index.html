@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Scoreboard Cool</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 3-Color Solid Static Background Columns */
+        .bg-split-container {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            z-index: 1;
+        }
+
+        .bg-sector {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .sector-red { background-color: #d63031; }
+        .sector-green { background-color: #27ae60; }
+        .sector-blue { background-color: #2980b9; }
+
+        .shape-overlay {
+            width: 60%;
+            height: 60%;
+            opacity: 0.15;
+            fill: #ffffff;
+        }
+
+        .top-info-bar {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            border-bottom: 3px solid #f39c12;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            padding: 12px 20px;
+            text-align: center;
+            color: #2c3e50;
+            font-size: 1.1rem;
+            z-index: 100;
+            backdrop-filter: blur(15px);
+            font-weight: bold;
+        }
+
+        .top-rights {
+            font-size: 1.4rem;
+            color: #d32f2f;
+            font-weight: 900;
+            margin-top: 5px;
+        }
+
+        /* Main Container Scaled Up by 30% Overall */
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+            margin-top: auto;
+            margin-bottom: auto;
+            z-index: 10;
+            transform: scale(1.3); 
+        }
+
+        .scoreboard-axis-container {
+            display: flex;
+            align-items: center;
+            height: 96px; 
+            background: transparent;
+            padding: 5px;
+            border-radius: 32px;
+            position: relative;
+        }
+
+        .time-box-wrapper {
+            position: relative;
+            padding-right: 16px;
+            background: linear-gradient(to right, #fbc5b4 0%, rgba(251, 197, 180, 0.6) 70%, transparent 100%);
+            border-radius: 26px 0 0 26px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+        }
+
+        .fifa-time-capsule {
+            background: #f1f2f6;
+            color: #111111;
+            font-size: 3.1rem; 
+            font-weight: 800;
+            font-family: 'Arial Black', sans-serif;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 36px;
+            border-radius: 24px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+            cursor: pointer;
+            min-width: 185px;
+        }
+
+        .core-bar-wrapper {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            padding-right: 14px;
+            background: linear-gradient(to left, #a29bfe 0%, rgba(162, 155, 254, 0.5) 60%, transparent 100%);
+            border-radius: 0 26px 26px 0;
+        }
+
+        .fifa-core-bar {
+            display: flex;
+            align-items: center;
+            background: #000000;
+            height: 100%;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            padding: 0 20px;
+        }
+
+        .fifa-team-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            font-family: 'Arial Black', sans-serif;
+            padding: 0 15px;
+            cursor: pointer;
+            min-width: 140px;
+        }
+
+        .team-row-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 2rem;
+            font-weight: 900;
+        }
+
+        .fifa-flag {
+            width: 50px;
+            height: 32px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+
+        /* PENALTY BALLS/DOTS CONTAINER */
+        .penalty-dots-row {
+            display: none; /* Hidden during regular match */
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .p-ball {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #7f8c8d; /* Grey state */
+            border: 1px solid #fff;
+            transition: background 0.2s;
+        }
+        .p-ball.scored { background: #2ecc71 !important; box-shadow: 0 0 6px #2ecc71; }
+        .p-ball.missed { background: #e74c3c !important; box-shadow: 0 0 6px #e74c3c; }
+        .p-ball.active { border: 2px solid #ffd700; transform: scale(1.2); }
+
+        .fifa-score-hub {
+            display: flex;
+            align-items: center;
+            height: 100%;
+        }
+
+        .fifa-score-box {
+            background: #a2ebd0; 
+            color: #000000;
+            font-size: 3.2rem; 
+            font-weight: 900;
+            font-family: 'Arial Black', sans-serif;
+            width: 78px;
+            height: calc(100% - 4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .box-left-radius { border-top-left-radius: 16px; border-bottom-left-radius: 16px; }
+        .box-right-radius { border-top-right-radius: 16px; border-bottom-right-radius: 16px; }
+
+        .fifa-trophy-pillar {
+            background: #000000;
+            width: 64px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .fifa-trophy-svg { width: 36px; height: 52px; }
+        .fifa-subtext {
+            color: #ffffff; font-size: 0.6rem; font-weight: bold; position: absolute; bottom: 4px;
+        }
+
+        /* CONTROL PANEL */
+        .dedicated-control-zone {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            padding: 22px;
+            border-radius: 32px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            width: 100%;
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .goal-controllers {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            gap: 30px; 
+        }
+
+        .team-control-group {
+            display: flex;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 14px 20px;
+            border-radius: 24px;
+            align-items: center;
+        }
+
+        .control-label {
+            font-weight: 900; color: #2c3e50; font-size: 1.1rem; min-width: 110px; text-align: center;
+        }
+
+        /* Penalty Action Buttons Inside Control Groups */
+        .p-action-btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 900;
+            font-size: 0.9rem;
+            cursor: pointer;
+            color: white;
+            display: none; /* Only visible in Penalty Mode */
+        }
+        .p-score { background: #2ecc71; }
+        .p-miss { background: #e74c3c; }
+
+        .control-btn {
+            width: 55px; height: 48px; border: none; border-radius: 12px;
+            font-size: 1.8rem; font-weight: bold; cursor: pointer;
+        }
+        .btn-plus { background: #2ecc71; color: #fff; border-bottom: 4px solid #27ae60; }
+        .btn-minus { background: #e74c3c; color: #fff; border-bottom: 4px solid #c0392b; }
+
+        .time-controls {
+            display: flex; gap: 14px; background: rgba(255, 255, 255, 0.95);
+            padding: 12px 22px; border-radius: 20px;
+        }
+        .time-btn {
+            background: #ffffff; color: #2c3e50; border: 2px solid #bdc3c7;
+            padding: 10px 20px; border-radius: 14px; cursor: pointer; font-size: 1.05rem; font-weight: 900;
+        }
+        .time-btn-primary { background: #2980b9; color: #ffffff; border-color: #2980b9; }
+
+        /* BANNER */
+        .goal-banner {
+            display: none; position: fixed; top: 30%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95); border: 4px solid #ffd700; padding: 25px 65px;
+            border-radius: 22px; color: #ffffff; font-size: 3.3rem; font-weight: 900; text-align: center;
+            z-index: 2000; box-shadow: 0 0 60px rgba(254, 202, 87, 0.7);
+        }
+        .goal-banner.show { display: block; }
+
+        /* MODALS */
+        .modal {
+            display: none; position: fixed; z-index: 500; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.5); justify-content: center; align-items: center; backdrop-filter: blur(8px);
+        }
+        .modal-content {
+            background-color: #ffffff; border-radius: 24px; padding: 25px; width: 90%; max-width: 500px;
+            max-height: 70vh; overflow-y: auto;
+        }
+        .modal-header {
+            font-size: 1.4rem; font-weight: 800; margin-bottom: 15px; display: flex; justify-content: space-between; color: #111;
+        }
+        .close-modal { cursor: pointer; color: #e74c3c; font-size: 1.8rem; }
+        
+        .country-option { display: flex; align-items: center; gap: 15px; padding: 12px; cursor: pointer; font-weight: 700; border-bottom: 1px solid #f1f2f6;}
+        .country-option:hover { background: #f8f9fa; }
+
+        .winner-screen {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1000; flex-direction: column; justify-content: center; align-items: center;
+            background: rgba(0,0,0,0.96); color: white; text-align: center;
+        }
+        .winner-title { font-size: 4.5rem; font-weight: 900; color: #2ecc71; }
+        
+        .penalty-ask-box {
+            margin-top: 20px; background: rgba(255, 255, 255, 0.1); padding: 20px 40px; border-radius: 20px; border: 2px dashed #ffd700;
+        }
+        .btn-group-row { display: flex; gap: 20px; justify-content: center; margin-top: 15px;}
+        .decision-btn { padding: 12px 35px; font-size: 1.3rem; font-weight: 900; border: none; border-radius: 12px; cursor: pointer; }
+        .btn-yes { background: #2ecc71; color: white; }
+        .btn-no { background: #e74c3c; color: white; }
+        .close-winner-btn { margin-top: 30px; background: #e67e22; color: #fff; border: none; padding: 14px 50px; font-size: 1.4rem; font-weight: 900; border-radius: 30px; cursor: pointer;}
+    </style>
+</head>
+<body>
+
+    <div class="bg-split-container">
+        <div class="bg-sector sector-red"><svg class="shape-overlay" viewBox="0 0 24 24"><path d="M12 2s-.5 3.5-2.5 5c0 0 1.5 0 2.5-1 1 1 2.5 1 2.5 1-2 1.5-2.5 5-2.5 5l3-1.5 1 2.5.5-3.5 3 2.5-1-5.5 3-1.5-4.5-.5-1-4-1 4-4.5.5 3 1.5-1 5.5 3-2.5.5 3.5 1-2.5 3 1.5z"/></svg></div>
+        <div class="bg-sector sector-green"><svg class="shape-overlay" viewBox="0 0 24 24"><path d="M12 2L9 7H4L7 10L5 15L12 12L19 15L17 10L20 7H15L12 2Z"/></svg></div>
+        <div class="bg-sector sector-blue"><svg class="shape-overlay" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg></div>
+    </div>
+
+    <div class="top-info-bar">
+        <div><b>FIFA Pro Dashboard:</b> 1.3x Larger UI | 100 Nations Database | Advanced Penalty Simulator</div>
+        <div class="top-rights">By @h0zblox on TikTok</div>
+    </div>
+
+    <div id="goalPopup" class="goal-banner">
+        <div id="goalTitle" style="color: #ffd700; font-family: 'Arial Black';">GOAL!</div>
+        <div id="goalScorer" style="font-size: 1.8rem; margin-top: 5px; color: #fff;">ARGENTINA</div>
+    </div>
+
+    <div class="main-container" id="boardWrapper">
+        <div class="scoreboard-axis-container">
+            <div class="time-box-wrapper">
+                <div class="fifa-time-capsule" id="timer" onclick="toggleTimer()">05:00</div>
+            </div>
+            
+            <div class="core-bar-wrapper">
+                <div class="fifa-core-bar">
+                    <!-- Team Left -->
+                    <div class="fifa-team-node" onclick="openCountrySelector('A')">
+                        <div class="team-row-info">
+                            <img class="fifa-flag" id="flagA" src="https://flagcdn.com/ar.svg" alt="ARG">
+                            <span id="nameA">ARG</span>
+                        </div>
+                        <!-- Penalty Balls System -->
+                        <div class="penalty-dots-row" id="dotsA">
+                            <div class="p-ball" id="dotA_0"></div>
+                            <div class="p-ball" id="dotA_1"></div>
+                            <div class="p-ball" id="dotA_2"></div>
+                            <div class="p-ball" id="dotA_3"></div>
+                            <div class="p-ball" id="dotA_4"></div>
+                        </div>
+                    </div>
+
+                    <div class="fifa-score-hub">
+                        <div class="fifa-score-box box-left-radius" id="scoreA">0</div>
+                        <div class="fifa-trophy-pillar">
+                            <svg class="fifa-trophy-svg" viewBox="0 0 100 150">
+                                <path d="M 40 110 Q 35 70 25 50 Q 50 55 50 40 Q 50 55 75 50 Q 65 70 60 110 Z" fill="#ffd700" />
+                                <circle cx="50" cy="45" r="18" fill="#fff200" />
+                                <rect x="35" y="110" width="30" height="15" fill="#4e342e" />
+                            </svg>
+                            <span class="fifa-subtext" id="centerLabel">FIFA</span>
+                        </div>
+                        <div class="fifa-score-box box-right-radius" id="scoreB">0</div>
+                    </div>
+
+                    <!-- Team Right -->
+                    <div class="fifa-team-node" onclick="openCountrySelector('B')">
+                        <div class="team-row-info">
+                            <span id="nameB">ESP</span>
+                            <img class="fifa-flag" id="flagB" src="https://flagcdn.com/es.svg" alt="ESP">
+                        </div>
+                        <!-- Penalty Balls System -->
+                        <div class="penalty-dots-row" id="dotsB">
+                            <div class="p-ball" id="dotB_0"></div>
+                            <div class="p-ball" id="dotB_1"></div>
+                            <div class="p-ball" id="dotB_2"></div>
+                            <div class="p-ball" id="dotB_3"></div>
+                            <div class="p-ball" id="dotB_4"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dedicated-control-zone">
+            <div class="goal-controllers">
+                <div class="team-control-group">
+                    <span class="control-label" id="labelA">ARGENTINA</span>
+                    <!-- Regular Match Buttons -->
+                    <button class="control-btn btn-minus reg-ctrl" onclick="modifyScore('A', -1)">-</button>
+                    <button class="control-btn btn-plus reg-ctrl" onclick="modifyScore('A', 1)">+</button>
+                    <!-- Penalty Kick Simulator Buttons -->
+                    <button class="p-action-btn p-score pen-ctrl" onclick="recordPenalty('A', true)">Score 🟢</button>
+                    <button class="p-action-btn p-miss pen-ctrl" onclick="recordPenalty('A', false)">Miss 🔴</button>
+                </div>
+                <div class="team-control-group">
+                    <span class="control-label" id="labelB">SPAIN</span>
+                    <!-- Regular Match Buttons -->
+                    <button class="control-btn btn-minus reg-ctrl" onclick="modifyScore('B', -1)">-</button>
+                    <button class="control-btn btn-plus reg-ctrl" onclick="modifyScore('B', 1)">+</button>
+                    <!-- Penalty Kick Simulator Buttons -->
+                    <button class="p-action-btn p-score pen-ctrl" onclick="recordPenalty('B', true)">Score 🟢</button>
+                    <button class="p-action-btn p-miss pen-ctrl" onclick="recordPenalty('B', false)">Miss 🔴</button>
+                </div>
+            </div>
+
+            <div class="time-controls">
+                <button class="time-btn time-btn-primary" id="startBtn" onclick="toggleTimer()">START TIMER</button>
+                <button class="time-btn reg-ctrl" onclick="adjustTime(60)">+1 MIN</button>
+                <button class="time-btn reg-ctrl" onclick="adjustTime(-60)">-1 MIN</button>
+                <button class="time-btn" onclick="resetMatch()">RESET MATCH</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Country Selector Modal with 100 Nations List -->
+    <div id="countryModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>Select Country (100 Nations)</span>
+                <span class="close-modal" onclick="closeCountrySelector()">&times;</span>
+            </div>
+            <div id="countryList"></div>
+        </div>
+    </div>
+
+    <div id="winnerScreen" class="winner-screen">
+        <div class="winner-title" id="endTitle">MATCH ENDED</div>
+        <div id="winnerText" style="font-size: 2.2rem; font-weight: bold; margin-bottom: 10px;">Full Time!</div>
+        
+        <div id="penaltyAskZone" class="penalty-ask-box" style="display: none;">
+            <div style="font-size: 2rem; font-weight: bold; color: #ffd700;">Do you want a penalty kick?</div>
+            <div class="btn-group-row">
+                <button class="decision-btn btn-yes" onclick="setupPenaltyMode()">YES</button>
+                <button class="decision-btn btn-no" onclick="denyPenalties()">NO</button>
+            </div>
+        </div>
+        <button id="exitBtn" class="close-winner-btn" onclick="handleExitAndReset()" style="display: none;">EXIT & RESET MATCH</button>
+    </div>
+
+    <audio id="whistle" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-84.wav" preload="auto"></audio>
+    <audio id="stadium" src="https://assets.mixkit.co/active_storage/sfx/2045/2045-84.wav" preload="auto"></audio>
+
+    <script>
+        let timeRemaining = 300, timerId = null, isRunning = false;
+        let scoreA = 0, scoreB = 0, isPenaltyMode = false, activeTeamSide = 'A';
+        
+        // Penalties tracking states
+        let penHistoryA = [], penHistoryB = [];
+        let currentRound = 0; // Index of current kick tracking (0 to 4 initially)
+
+        const whistle = document.getElementById('whistle'), stadium = document.getElementById('stadium'), startBtn = document.getElementById('startBtn');
+
+        // Massive List of 100 Global Countries Sorted Alphabetically
+        const countries = [
+            { name: "Albania", code: "ALB", flag: "al" }, { name: "Algeria", code: "ALG", flag: "dz" },
+            { name: "Angola", code: "ANG", flag: "ao" }, { name: "Argentina", code: "ARG", flag: "ar" },
+            { name: "Armenia", code: "ARM", flag: "am" }, { name: "Australia", code: "AUS", flag: "au" },
+            { name: "Austria", code: "AUT", flag: "at" }, { name: "Azerbaijan", code: "AZE", flag: "az" },
+            { name: "Bahrain", code: "BHR", flag: "bh" }, { name: "Belgium", code: "BEL", flag: "be" },
+            { name: "Bolivia", code: "BOL", flag: "bo" }, { name: "Bosnia", code: "BIH", flag: "ba" },
+            { name: "Brazil", code: "BRA", flag: "br" }, { name: "Bulgaria", code: "BUL", flag: "bg" },
+            { name: "Cameroon", code: "CMR", flag: "cm" }, { name: "Canada", code: "CAN", flag: "ca" },
+            { name: "Chile", code: "CHI", flag: "cl" }, { name: "China", code: "CHN", flag: "cn" },
+            { name: "Colombia", code: "COL", flag: "co" }, { name: "Costa Rica", code: "CRC", flag: "cr" },
+            { name: "Croatia", code: "CRO", flag: "hr" }, { name: "Cuba", code: "CUB", flag: "cu" },
+            { name: "Cyprus", code: "CYP", flag: "cy" }, { name: "Czech Republic", code: "CZE", flag: "cz" },
+            { name: "Denmark", code: "DEN", flag: "dk" }, { name: "Ecuador", code: "ECU", flag: "ec" },
+            { name: "Egypt", code: "EGY", flag: "eg" }, { name: "England", code: "ENG", flag: "gb-eng" },
+            { name: "Estonia", code: "EST", flag: "ee" }, { name: "Finland", code: "FIN", flag: "fi" },
+            { name: "France", code: "FRA", flag: "fr" }, { name: "Georgia", code: "GEO", flag: "ge" },
+            { name: "Germany", code: "GER", flag: "de" }, { name: "Ghana", code: "GHA", flag: "gh" },
+            { name: "Greece", code: "GRE", flag: "gr" }, { name: "Honduras", code: "HON", flag: "hn" },
+            { name: "Hungary", code: "HUN", flag: "hu" }, { name: "Iceland", code: "ISL", flag: "is" },
+            { name: "India", code: "IND", flag: "in" }, { name: "Indonesia", code: "IDN", flag: "id" },
+            { name: "Iran", code: "IRN", flag: "ir" }, { name: "Iraq", code: "IRQ", flag: "iq" },
+            { name: "Ireland", code: "IRL", flag: "ie" }, { name: "Italy", code: "ITA", flag: "it" },
+            { name: "Ivory Coast", code: "CIV", flag: "ci" }, { name: "Jamaica", code: "JAM", flag: "jm" },
+            { name: "Japan", code: "JPN", flag: "jp" }, { name: "Jordan", code: "JOR", flag: "jo" },
+            { name: "Kazakhstan", code: "KAZ", flag: "kz" }, { name: "Kenya", code: "KEN", flag: "ke" },
+            { name: "Kuwait", code: "KUW", flag: "kw" }, { name: "Latvia", code: "LAT", flag: "lv" },
+            { name: "Lebanon", code: "LBN", flag: "lb" }, { name: "Libya", code: "LBY", flag: "ly" },
+            { name: "Lithuania", code: "LTU", flag: "lt" }, { name: "Luxembourg", code: "LUX", flag: "lu" },
+            { name: "Macedonia", code: "MKD", flag: "mk" }, { name: "Malaysia", code: "MAS", flag: "my" },
+            { name: "Mali", code: "MLI", flag: "ml" }, { name: "Mauritania", code: "MTN", flag: "mr" },
+            { name: "Mexico", code: "MEX", flag: "mx" }, { name: "Moldova", code: "MDA", flag: "md" },
+            { name: "Montenegro", code: "MNE", flag: "me" }, { name: "Morocco", code: "MAR", flag: "ma" },
+            { name: "Netherlands", code: "NED", flag: "nl" }, { name: "New Zealand", code: "NZL", flag: "nz" },
+            { name: "Nigeria", code: "NGA", flag: "ng" }, { name: "Northern Ireland", code: "NIR", flag: "gb-nir" },
+            { name: "Norway", code: "NOR", flag: "no" }, { name: "Oman", code: "OMA", flag: "om" },
+            { name: "Pakistan", code: "PAK", flag: "pk" }, { name: "Palestine", code: "PLE", flag: "ps" },
+            { name: "Panama", code: "PAN", flag: "pa" }, { name: "Paraguay", code: "PAR", flag: "py" },
+            { name: "Peru", code: "PER", flag: "pe" }, { name: "Philippines", code: "PHI", flag: "ph" },
+            { name: "Poland", code: "POL", flag: "pl" }, { name: "Portugal", code: "POR", flag: "pt" },
+            { name: "Qatar", code: "QAT", flag: "qa" }, { name: "Romania", code: "ROU", flag: "ro" },
+            { name: "Russia", code: "RUS", flag: "ru" }, { name: "Saudi Arabia", code: "KSA", flag: "sa" },
+            { name: "Scotland", code: "SCO", flag: "gb-sct" }, { name: "Senegal", code: "SEN", flag: "sn" },
+            { name: "Serbia", code: "SRB", flag: "rs" }, { name: "Slovakia", code: "SVK", flag: "sk" },
+            { name: "Slovenia", code: "SVN", flag: "si" }, { name: "South Africa", code: "RSA", flag: "za" },
+            { name: "South Korea", code: "KOR", flag: "kr" }, { name: "Spain", code: "ESP", flag: "es" },
+            { name: "Sweden", code: "SWE", flag: "se" }, { name: "Switzerland", code: "SUI", flag: "ch" },
+            { name: "Syria", code: "SYR", flag: "sy" }, { name: "Tunisia", code: "TUN", flag: "tn" },
+            { name: "Turkey", code: "TUR", flag: "tr" }, { name: "Ukraine", code: "UKR", flag: "ua" },
+            { name: "United Arab Emirates", code: "UAE", flag: "ae" }, { name: "United States", code: "USA", flag: "us" },
+            { name: "Uruguay", code: "URU", flag: "uy" }, { name: "Uzbekistan", code: "UZB", flag: "uz" },
+            { name: "Venezuela", code: "VEN", flag: "ve" }, { name: "Wales", code: "WAL", flag: "gb-wls" }
+        ];
+
+        // Sort countries alphabetically just in case
+        countries.sort((a, b) => a.name.localeCompare(b.name));
+
+        function updateDisplay() {
+            if (isPenaltyMode) {
+                document.getElementById('timer').textContent = "PEN";
+            } else {
+                let mins = Math.floor(timeRemaining / 60), secs = timeRemaining % 60;
+                document.getElementById('timer').textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+        }
+
+        function toggleTimer() {
+            if (isPenaltyMode) return; 
+            whistle.currentTime = 0; whistle.play();
+            if (isRunning) {
+                clearInterval(timerId); isRunning = false;
+                startBtn.textContent = "START TIMER"; startBtn.style.background = "#2980b9";
+            } else {
+                isRunning = true; startBtn.textContent = "PAUSE TIMER"; startBtn.style.background = "#e67e22";
+                timerId = setInterval(() => {
+                    if (timeRemaining > 0) { timeRemaining--; updateDisplay(); } 
+                    else { clearInterval(timerId); isRunning = false; startBtn.textContent = "START TIMER"; whistle.play(); evaluateMatchEnd(); }
+                }, 1000);
+            }
+        }
+
+        function evaluateMatchEnd() {
+            let tA = document.getElementById('nameA').textContent, tB = document.getElementById('nameB').textContent;
+            document.getElementById('endTitle').textContent = "MATCH ENDED";
+            if (scoreA === scoreB) {
+                document.getElementById('winnerText').textContent = `Full Time: ${tA} ${scoreA} - ${scoreB} ${tB} (TIE)`;
+                document.getElementById('penaltyAskZone').style.display = 'block';
+                document.getElementById('exitBtn').style.display = 'none';
+            } else {
+                document.getElementById('winnerText').textContent = `Winner: ${scoreA > scoreB ? tA : tB} (${scoreA} - ${scoreB})`;
+                document.getElementById('penaltyAskZone').style.display = 'none';
+                document.getElementById('exitBtn').style.display = 'block';
+            }
+            document.getElementById('winnerScreen').style.display = 'flex';
+        }
+
+        function setupPenaltyMode() {
+            isPenaltyMode = true;
+            document.getElementById('winnerScreen').style.display = 'none';
+            document.getElementById('centerLabel').textContent = "P.K.";
+            
+            scoreA = 0; scoreB = 0;
+            document.getElementById('scoreA').textContent = 0;
+            document.getElementById('scoreB').textContent = 0;
+            
+            penHistoryA = []; penHistoryB = []; currentRound = 0;
+            
+            document.getElementById('dotsA').style.display = 'flex';
+            document.getElementById('dotsB').style.display = 'flex';
+            resetVisualDots();
+
+            document.querySelectorAll('.reg-ctrl').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.pen-ctrl').forEach(el => el.style.display = 'inline-block');
+            
+            startBtn.textContent = "PENALTY SHOOTOUT"; startBtn.style.background = "#8e44ad";
+            updateDisplay();
+            highlightActiveDot();
+        }
+
+        function resetVisualDots() {
+            let dA = document.getElementById('dotsA'), dB = document.getElementById('dotsB');
+            dA.innerHTML = ''; dB.innerHTML = '';
+            for(let i=0; i<5; i++) {
+                dA.innerHTML += `<div class="p-ball" id="dotA_${i}"></div>`;
+                dB.innerHTML += `<div class="p-ball" id="dotB_${i}"></div>`;
+            }
+        }
+
+        function highlightActiveDot() {
+            document.querySelectorAll('.p-ball').forEach(b => b.classList.remove('active'));
+            if(currentRound < 5 || isPenaltyMode) {
+                let dotA = document.getElementById(`dotA_${currentRound}`);
+                let dotB = document.getElementById(`dotB_${currentRound}`);
+                if(dotA && penHistoryA[currentRound] === undefined) dotA.classList.add('active');
+                else if(dotB && penHistoryB[currentRound] === undefined) dotB.classList.add('active');
+            }
+        }
+
+        function recordPenalty(team, isGoal) {
+            stadium.currentTime = 0; stadium.play();
+            
+            if (team === 'A') {
+                if (penHistoryA.length > penHistoryB.length) return; 
+                penHistoryA.push(isGoal);
+                if (isGoal) { scoreA++; document.getElementById('scoreA').textContent = scoreA; popBanner('SCORED! 🟢', document.getElementById('labelA').textContent); }
+                else { popBanner('MISSED! 🔴', document.getElementById('labelA').textContent); }
+                updateDotVisual('A', penHistoryA.length - 1, isGoal);
+            } else {
+                if (penHistoryB.length >= penHistoryA.length) return; 
+                penHistoryB.push(isGoal);
+                if (isGoal) { scoreB++; document.getElementById('scoreB').textContent = scoreB; popBanner('SCORED! 🟢', document.getElementById('labelB').textContent); }
+                else { popBanner('MISSED! 🔴', document.getElementById('labelB').textContent); }
+                updateDotVisual('B', penHistoryB.length - 1, isGoal);
+                
+                currentRound++;
+                if (currentRound >= 5 && scoreA === scoreB) {
+                    document.getElementById('dotsA').innerHTML += `<div class="p-ball" id="dotA_${currentRound}"></div>`;
+                    document.getElementById('dotsB').innerHTML += `<div class="p-ball" id="dotB_${currentRound}"></div>`;
+                }
+            }
+            
+            highlightActiveDot();
+            checkPenaltyWinner();
+        }
+
+        function updateDotVisual(team, index, isGoal) {
+            let dot = document.getElementById(`dot${team}_${index}`);
+            if (dot) {
+                dot.classList.remove('active');
+                dot.classList.add(isGoal ? 'scored' : 'missed');
+            }
+        }
+
+        function checkPenaltyWinner() {
+            let tA = document.getElementById('nameA').textContent, tB = document.getElementById('nameB').textContent;
+            let lenA = penHistoryA.length, lenB = penHistoryB.length;
+            
+            if (lenA <= 5 && lenB <= 5) {
+                let remA = 5 - lenA, remB = 5 - lenB;
+                if (scoreA > scoreB + remB) { triggerPenaltyEnd(tA); return; }
+                if (scoreB > scoreA + remA) { triggerPenaltyEnd(tB); return; }
+            }
+            
+            if (lenA === lenB && lenA >= 5) {
+                if (scoreA !== scoreB) {
+                    triggerPenaltyEnd(scoreA > scoreB ? tA : tB);
+                }
+            }
+        }
+
+        function triggerPenaltyEnd(winnerName) {
+            setTimeout(() => {
+                document.getElementById('endTitle').textContent = "PENALTIES CONCLUDED";
+                document.getElementById('winnerText').textContent = `🎉 ${winnerName} WINS THE SHOOTOUT! (${scoreA} - ${scoreB})`;
+                document.getElementById('penaltyAskZone').style.display = 'none';
+                document.getElementById('exitBtn').style.display = 'block';
+                document.getElementById('winnerScreen').style.display = 'flex';
+                whistle.play();
+            }, 1000);
+        }
+
+        function popBanner(title, team) {
+            const b = document.getElementById('goalPopup');
+            document.getElementById('goalTitle').textContent = title;
+            document.getElementById('goalScorer').textContent = team;
+            b.classList.add('show'); setTimeout(() => b.classList.remove('show'), 1500);
+        }
+
+        function modifyScore(team, amount) {
+            if(isPenaltyMode) return;
+            if (team === 'A') {
+                let old = scoreA; scoreA = Math.max(0, scoreA + amount); document.getElementById('scoreA').textContent = scoreA;
+                if(scoreA > old) popBanner('GOAL! ⚽', document.getElementById('labelA').textContent);
+            } else {
+                let old = scoreB; scoreB = Math.max(0, scoreB + amount); document.getElementById('scoreB').textContent = scoreB;
+                if(scoreB > old) popBanner('GOAL! ⚽', document.getElementById('labelB').textContent);
+            }
+        }
+
+        function denyPenalties() { document.getElementById('penaltyAskZone').style.display = 'none'; document.getElementById('exitBtn').style.display = 'block'; }
+        function handleExitAndReset() { document.getElementById('winnerScreen').style.display = 'none'; resetMatch(); }
+        function adjustTime(amount) { if (isPenaltyMode) return; timeRemaining = Math.max(0, timeRemaining + amount); updateDisplay(); }
+
+        function openCountrySelector(t) { activeTeamSide = t; document.getElementById('countryModal').style.display = 'flex'; }
+        function closeCountrySelector() { document.getElementById('countryModal').style.display = 'none'; }
+        
+        function selectCountry(c) {
+            document.getElementById('name'+activeTeamSide).textContent = c.code;
+            document.getElementById('flag'+activeTeamSide).src = `https://flagcdn.com/${c.flag}.svg`;
+            document.getElementById('label'+activeTeamSide).textContent = c.name.toUpperCase();
+            closeCountrySelector();
+        }
+
+        // Build the alphabetized list of 100 countries
+        function buildCountryList() {
+            const list = document.getElementById('countryList'); list.innerHTML = '';
+            countries.forEach(c => {
+                let div = document.createElement('div'); div.className = 'country-option'; div.onclick = () => selectCountry(c);
+                div.innerHTML = `<img src="https://flagcdn.com/${c.flag}.svg" width="40"> <span>${c.name} (${c.code.toUpperCase()})</span>`;
+                list.appendChild(div);
+            });
+        }
+
+        function resetMatch() {
+            clearInterval(timerId); isRunning = false; isPenaltyMode = false;
+            timeRemaining = 300; scoreA = 0; scoreB = 0; currentRound = 0;
+            penHistoryA = []; penHistoryB = [];
+            document.getElementById('scoreA').textContent = 0; document.getElementById('scoreB').textContent = 0;
+            document.getElementById('centerLabel').textContent = "FIFA";
+            document.getElementById('dotsA').style.display = 'none'; document.getElementById('dotsB').style.display = 'none';
+            document.querySelectorAll('.reg-ctrl').forEach(el => el.style.display = 'inline-block');
+            document.querySelectorAll('.pen-ctrl').forEach(el => el.style.display = 'none');
+            startBtn.textContent = "START TIMER"; startBtn.style.background = "#2980b9";
+            updateDisplay();
+        }
+
+        // Initial setup
+        buildCountryList(); updateDisplay();
+    </script>
+</body>
+</html>
